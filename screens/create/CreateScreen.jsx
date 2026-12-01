@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -77,7 +77,7 @@ function getSaveErrorMessage(error) {
     return 'Вещта не можа да бъде запазена. Опитай отново.';
 }
 
-export default function CreateScreen() {
+export default function CreateScreen({ navigation }) {
     const [isImportant, setIsImportant] = useState(false);
     const [attachments, setAttachments] = useState([]);
     const [itemName, setItemName] = useState('');
@@ -92,6 +92,9 @@ export default function CreateScreen() {
     const [submitError, setSubmitError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingRef = useRef(false);
+    const fieldErrorTimersRef = useRef({});
+    const submitErrorTimerRef = useRef(null);
+    const validationFallbackTimerRef = useRef(null);
     const [activeDatePicker, setActiveDatePicker] = useState(null);
     const warrantyEndDate = purchaseDate && Number(warrantyMonths) > 0
         ? addMonths(purchaseDate, Number(warrantyMonths))
@@ -153,6 +156,14 @@ export default function CreateScreen() {
 
     function clearFieldError(field) {
         setSubmitError('');
+        if (submitErrorTimerRef.current) {
+            clearTimeout(submitErrorTimerRef.current);
+            submitErrorTimerRef.current = null;
+        }
+        if (fieldErrorTimersRef.current[field]) {
+            clearTimeout(fieldErrorTimersRef.current[field]);
+            delete fieldErrorTimersRef.current[field];
+        }
         setFieldErrors((current) => {
             if (!current[field]) {
                 return current;
@@ -163,6 +174,65 @@ export default function CreateScreen() {
             return next;
         });
     }
+
+    function scheduleFieldErrorsClear(errors) {
+        Object.keys(fieldErrorTimersRef.current).forEach((field) => {
+            clearTimeout(fieldErrorTimersRef.current[field]);
+        });
+        fieldErrorTimersRef.current = {};
+
+        Object.keys(errors).forEach((field) => {
+            fieldErrorTimersRef.current[field] = setTimeout(() => {
+                setFieldErrors((current) => {
+                    if (!current[field]) {
+                        return current;
+                    }
+
+                    const next = { ...current };
+                    delete next[field];
+                    return next;
+                });
+                delete fieldErrorTimersRef.current[field];
+            }, 3000);
+        });
+    }
+
+    function scheduleSubmitErrorClear(message) {
+        setSubmitError(message);
+
+        if (submitErrorTimerRef.current) {
+            clearTimeout(submitErrorTimerRef.current);
+        }
+
+        submitErrorTimerRef.current = setTimeout(() => {
+            setSubmitError('');
+            submitErrorTimerRef.current = null;
+        }, 3000);
+    }
+
+    function scheduleValidationFallbackClear() {
+        if (validationFallbackTimerRef.current) {
+            clearTimeout(validationFallbackTimerRef.current);
+        }
+
+        validationFallbackTimerRef.current = setTimeout(() => {
+            setFieldErrors({});
+            setSubmitError('');
+            validationFallbackTimerRef.current = null;
+        }, 3000);
+    }
+
+    useEffect(() => {
+        return () => {
+            Object.values(fieldErrorTimersRef.current).forEach(clearTimeout);
+            if (submitErrorTimerRef.current) {
+                clearTimeout(submitErrorTimerRef.current);
+            }
+            if (validationFallbackTimerRef.current) {
+                clearTimeout(validationFallbackTimerRef.current);
+            }
+        };
+    }, []);
 
     async function handleSaveItem() {
         if (isSubmittingRef.current) {
@@ -210,10 +280,11 @@ export default function CreateScreen() {
             errors.store = 'Магазинът е задължителен.';
         }
 
-        setFieldErrors(errors);
-
         if (Object.keys(errors).length > 0) {
-            setSubmitError('Поправи полетата, отбелязани с грешка.');
+            setFieldErrors(errors);
+            scheduleFieldErrorsClear(errors);
+            scheduleSubmitErrorClear('Поправи полетата, отбелязани с грешка.');
+            scheduleValidationFallbackClear();
             return;
         }
 
@@ -248,23 +319,41 @@ export default function CreateScreen() {
                 attachments: uploadedAttachments,
                 createdAt: new Date(),
             }, itemId);
-            setItemName('');
-            setCategory('');
-            setPrice('');
-            setPurchaseDate(null);
-            setWarrantyMonths('');
-            setStore('');
-            setLocation('');
-            setNotes('');
-            setIsImportant(false);
-            setAttachments([]);
-            setFieldErrors({});
-            setSubmitError('');
-            setActiveDatePicker(null);
-            Alert.alert('Запазено', 'Вещта беше добавена успешно.');
+            Object.values(fieldErrorTimersRef.current).forEach(clearTimeout);
+            fieldErrorTimersRef.current = {};
+            if (submitErrorTimerRef.current) {
+                clearTimeout(submitErrorTimerRef.current);
+                submitErrorTimerRef.current = null;
+            }
+            if (validationFallbackTimerRef.current) {
+                clearTimeout(validationFallbackTimerRef.current);
+                validationFallbackTimerRef.current = null;
+            }
+            const createdItem = {
+                docId: itemId,
+                name: itemName.trim(),
+                category: category.trim(),
+                price: parsedPrice,
+                purchaseDate: formatDate(purchaseDate),
+                warrantyMonths: parsedWarrantyMonths,
+                warranty: `${parsedWarrantyMonths} ${parsedWarrantyMonths === 1 ? 'месец' : 'месеца'}`,
+                warrantyEndDate: warrantyEndDate
+                    ? formatDate(warrantyEndDate)
+                    : null,
+                store: store.trim(),
+                location: location.trim(),
+                notes: notes.trim(),
+                isImportant,
+                attachments: uploadedAttachments,
+                documents: uploadedAttachments.map((attachment) => attachment.name),
+            };
+            navigation.replace('Details', {
+                item: createdItem,
+            });
         } catch (error) {
             console.error('Could not save item:', error);
-            setSubmitError(getSaveErrorMessage(error));
+            setFieldErrors({});
+            scheduleSubmitErrorClear(getSaveErrorMessage(error));
         } finally {
             isSubmittingRef.current = false;
             setIsSubmitting(false);
