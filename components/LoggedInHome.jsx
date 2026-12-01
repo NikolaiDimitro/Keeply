@@ -119,9 +119,21 @@ export default function LoggedInHome() {
                         Всичко важно, подредено на едно място.
                     </Text>
                 </View>
-                <View style={styles.avatar}>
+                <Pressable
+                    accessibilityLabel="Профил"
+                    accessibilityRole="button"
+                    onPress={() => {
+                        const tabNavigation = navigation.getParent();
+                        if (tabNavigation) {
+                            tabNavigation.navigate('Profil');
+                        } else {
+                            navigation.navigate('Profil');
+                        }
+                    }}
+                    style={styles.avatar}
+                >
                     <Text style={styles.avatarText}>{avatarInitial}</Text>
-                </View>
+                </Pressable>
             </View>
 
             <View style={styles.summaryCard}>
