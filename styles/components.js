@@ -1646,6 +1646,9 @@ export const registrationStyles = StyleSheet.create({
     keyboardAvoidingView: {
         flex: 1,
     },
+    scrollView: {
+        flex: 1,
+    },
     scrollContent: {
         flexGrow: 1,
         justifyContent: 'flex-start',

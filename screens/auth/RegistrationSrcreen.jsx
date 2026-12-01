@@ -8,7 +8,7 @@ import {
     Pressable,
 } from 'react-native';
 import { registrationStyles as styles } from '../../styles/components';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import requestApi from '../../services/authRequester.js'
 
 const registrationErrorMessages = {
@@ -33,6 +33,30 @@ export default function RegistrationScreen() {
     const [confirmedPassword, setConfirmedPassword] = useState('');
     const [validationMessage, setValidationMessage] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const scrollViewRef = useRef(null);
+    const validationTimerRef = useRef(null);
+
+    function showRegistrationError(message) {
+
+        if (validationTimerRef.current) {
+            clearTimeout(validationTimerRef.current);
+        }
+
+        setValidationMessage(message);
+        validationTimerRef.current = setTimeout(() => {
+            setValidationMessage('');
+            validationTimerRef.current = null;
+        }, 5000);
+
+    }
+
+    useEffect(() => {
+        return () => {
+            if (validationTimerRef.current) {
+                clearTimeout(validationTimerRef.current);
+            }
+        };
+    }, []);
 
     async function submitRegistration() {
 
@@ -41,35 +65,35 @@ export default function RegistrationScreen() {
 
         if (!name) {
 
-            setValidationMessage('Името е задължително');
+            showRegistrationError('Името е задължително');
             return;
 
         }
 
         if (name.length < 6) {
 
-            setValidationMessage('Името трябва да съдържа поне 6 символа');
+            showRegistrationError('Името трябва да съдържа поне 6 символа');
             return;
 
         }
 
         if (!normalizedEmail) {
 
-            setValidationMessage('Имейлът е задължителен');
+            showRegistrationError('Имейлът е задължителен');
             return;
 
         }
 
         if (password !== confirmedPassword) {
 
-            setValidationMessage('Паролите не съвпадат.');
+            showRegistrationError('Паролите не съвпадат.');
             return;
 
         }
 
         if (password.length < 6) {
 
-            setValidationMessage('Паролата трябва да бъде поне 6 символа');
+            showRegistrationError('Паролата трябва да бъде поне 6 символа');
             return;
 
         }
@@ -89,7 +113,7 @@ export default function RegistrationScreen() {
 
         } catch (error) {
 
-            setValidationMessage(getRegistrationErrorMessage(error));
+            showRegistrationError(getRegistrationErrorMessage(error));
 
         } finally {
 
@@ -100,13 +124,16 @@ export default function RegistrationScreen() {
 
     return (
         <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.keyboardAvoidingView}
         >
             <ScrollView
+                ref={scrollViewRef}
+                automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
                 contentContainerStyle={styles.scrollContent}
-                keyboardDismissMode="on-drag"
+                keyboardDismissMode="interactive"
                 keyboardShouldPersistTaps="handled"
+                style={styles.scrollView}
             >
                 <View style={styles.card}>
                     <Text style={styles.title}>Създай профил</Text>
@@ -166,6 +193,12 @@ export default function RegistrationScreen() {
                         placeholder="Въведи паролата отново"
                         placeholderTextColor="#8290A5"
                         returnKeyType="done"
+                        onFocus={() => {
+                            requestAnimationFrame(() => {
+                                scrollViewRef.current?.scrollToEnd({ animated: true });
+                            });
+                        }}
+                        onSubmitEditing={submitRegistration}
                         secureTextEntry
                         style={styles.input}
                         textContentType="newPassword"
