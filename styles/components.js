@@ -762,6 +762,16 @@ export const itemDetailsStyles = StyleSheet.create({
         flexDirection: 'row',
         minHeight: 56,
     },
+    documentRowPressed: {
+        backgroundColor: '#F8FAFC',
+    },
+    documentPreview: {
+        backgroundColor: '#F1F5F9',
+        borderRadius: 10,
+        height: 72,
+        marginRight: 12,
+        width: 72,
+    },
     documentMark: {
         alignItems: 'center',
         backgroundColor: '#F1F5F9',
@@ -781,6 +791,12 @@ export const itemDetailsStyles = StyleSheet.create({
         flex: 1,
         fontSize: 13,
         fontWeight: '600',
+    },
+    documentOpenText: {
+        color: '#287A58',
+        fontSize: 12,
+        fontWeight: '700',
+        marginLeft: 8,
     },
     actions: {
         gap: 10,
