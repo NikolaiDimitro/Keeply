@@ -11,6 +11,19 @@ import { useFocusEffect } from '@react-navigation/native';
 import { inventoryStyles as styles } from '../../styles/components';
 import { getAllItems } from '../../services/itemRequester';
 
+function getCreatedAtTime(item) {
+    if (item.createdAt?.toMillis) {
+        return item.createdAt.toMillis();
+    }
+
+    if (typeof item.createdAt?.seconds === 'number') {
+        return item.createdAt.seconds * 1000;
+    }
+
+    const date = new Date(item.createdAt);
+    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
+}
+
 export default function InventoryScreen({ navigation }) {
 
     const [search, setSearch] = useState('');
@@ -61,7 +74,9 @@ export default function InventoryScreen({ navigation }) {
                     .some((value) => value.toLocaleLowerCase('bg-BG').includes(query));
 
             return matchesCategory && matchesSearch;
-        });
+        }).sort((first, second) =>
+            getCreatedAtTime(second) - getCreatedAtTime(first),
+        );
     }, [items, search, selectedCategory]);
 
     function renderItem({ item, index }) {
@@ -82,8 +97,7 @@ export default function InventoryScreen({ navigation }) {
                 <View style={styles.itemDetails}>
                     <Text style={styles.itemName}>{item.name}</Text>
                     <Text style={styles.itemMeta}>
-                        {[item.category, item.store].filter(Boolean).join(' · ') ||
-                            'Без допълнителна информация'}
+                        {item.category || 'Без категория'}
                     </Text>
                 </View>
             </Pressable>

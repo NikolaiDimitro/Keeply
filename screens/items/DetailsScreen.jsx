@@ -58,9 +58,8 @@ export default function DetailsScreen({ route, navigation }) {
     }
 
     function goToInventory() {
-        navigation.reset({
-            index: 0,
-            routes: [{ name: 'InventorList' }],
+        navigation.getParent()?.navigate('Inventory', {
+            screen: 'InventorList',
         });
     }
 
@@ -164,14 +163,6 @@ export default function DetailsScreen({ route, navigation }) {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.heroCard}>
-                    <View
-                        style={[
-                            styles.itemMark,
-                            { backgroundColor: item.color || '#E9FAF0' },
-                        ]}
-                    >
-                        <Text style={styles.itemMarkText}>{item.mark || '•'}</Text>
-                    </View>
                     <Text style={styles.eyebrow}>ДЕТАЙЛИ ЗА ВЕЩТА</Text>
                     <Text style={styles.title}>{item.name}</Text>
                     {!!item.category && (

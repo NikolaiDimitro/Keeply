@@ -225,9 +225,8 @@ export default function EditScreen({ route, navigation }) {
     ]);
 
     function goToInventory() {
-        navigation.reset({
-            index: 0,
-            routes: [{ name: 'InventorList' }],
+        navigation.getParent()?.navigate('Inventory', {
+            screen: 'InventorList',
         });
     }
 

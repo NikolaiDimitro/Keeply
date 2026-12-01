@@ -329,26 +329,8 @@ export default function CreateScreen({ navigation }) {
                 clearTimeout(validationFallbackTimerRef.current);
                 validationFallbackTimerRef.current = null;
             }
-            const createdItem = {
-                docId: itemId,
-                name: itemName.trim(),
-                category: category.trim(),
-                price: parsedPrice,
-                purchaseDate: formatDate(purchaseDate),
-                warrantyMonths: parsedWarrantyMonths,
-                warranty: `${parsedWarrantyMonths} ${parsedWarrantyMonths === 1 ? 'месец' : 'месеца'}`,
-                warrantyEndDate: warrantyEndDate
-                    ? formatDate(warrantyEndDate)
-                    : null,
-                store: store.trim(),
-                location: location.trim(),
-                notes: notes.trim(),
-                isImportant,
-                attachments: uploadedAttachments,
-                documents: uploadedAttachments.map((attachment) => attachment.name),
-            };
-            navigation.replace('Details', {
-                item: createdItem,
+            navigation.getParent()?.navigate('Inventory', {
+                screen: 'InventorList',
             });
         } catch (error) {
             console.error('Could not save item:', error);
