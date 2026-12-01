@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, BackHandler, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
     runOnJS,
@@ -57,6 +57,25 @@ export default function DetailsScreen({ route, navigation }) {
         setDeleteDialogVisible(false);
     }
 
+    function goToInventory() {
+        navigation.reset({
+            index: 0,
+            routes: [{ name: 'InventorList' }],
+        });
+    }
+
+    useEffect(() => {
+        const subscription = BackHandler.addEventListener(
+            'hardwareBackPress',
+            () => {
+                goToInventory();
+                return true;
+            },
+        );
+
+        return () => subscription.remove();
+    }, [navigation]);
+
     const deleteGesture = Gesture.Pan()
         .activeOffsetX([-8, 8])
         .onUpdate((event) => {
@@ -80,7 +99,7 @@ export default function DetailsScreen({ route, navigation }) {
         try {
             await deleteRequest(item.docId);
             closeDeleteDialog();
-            navigation.goBack();
+            goToInventory();
         } catch (error) {
             closeDeleteDialog();
             Alert.alert('Грешка', 'Вещта не можа да бъде изтрита. Опитай отново.');
@@ -130,7 +149,7 @@ export default function DetailsScreen({ route, navigation }) {
             <Pressable
                 accessibilityLabel="Назад"
                 accessibilityRole="button"
-                onPress={() => navigation.goBack()}
+                onPress={goToInventory}
                 style={({ pressed }) => [
                     styles.backButton,
                     pressed && styles.backButtonPressed,

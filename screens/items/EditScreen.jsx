@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    BackHandler,
     Platform,
     Pressable,
     ScrollView,
@@ -69,14 +70,48 @@ function parseDate(value) {
         return Number.isNaN(value.getTime()) ? null : new Date(value);
     }
 
+    if (value && typeof value.toDate === 'function') {
+        const date = value.toDate();
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    if (value && typeof value === 'object' && typeof value.seconds === 'number') {
+        const date = new Date(value.seconds * 1000);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    if (typeof value === 'number') {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
     if (typeof value !== 'string') {
         return null;
     }
 
-    const match = value.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    const trimmedValue = value.trim();
+    const isoMatch = trimmedValue.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) {
+        const year = Number(isoMatch[1]);
+        const month = Number(isoMatch[2]);
+        const day = Number(isoMatch[3]);
+        const date = new Date(year, month - 1, day);
+
+        if (date.getFullYear() === year
+            && date.getMonth() === month - 1
+            && date.getDate() === day) {
+            return date;
+        }
+
+        const fallbackDate = new Date(trimmedValue);
+        return Number.isNaN(fallbackDate.getTime()) ? null : fallbackDate;
+    }
+
+    const match = trimmedValue.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?:\s*г\.?)?$/i);
 
     if (!match) {
-        return null;
+        const fallbackDate = new Date(trimmedValue);
+        return Number.isNaN(fallbackDate.getTime()) ? null : fallbackDate;
     }
 
     const day = Number(match[1]);
@@ -119,6 +154,7 @@ export default function EditScreen({ route, navigation }) {
     const { item } = route.params;
     const initialPurchaseDate = parseDate(item.purchaseDate);
     const initialWarrantyMonths = getWarrantyMonths(item);
+    const initialWarrantyEndDate = parseDate(item.warrantyEndDate);
     const [name, setName] = useState(item.name || '');
     const [category, setCategory] = useState(item.category || '');
     const [price, setPrice] = useState(
@@ -134,6 +170,10 @@ export default function EditScreen({ route, navigation }) {
     const [isSaving, setIsSaving] = useState(false);
     const [isPickingDocuments, setIsPickingDocuments] = useState(false);
     const [isPurchaseDatePickerVisible, setPurchaseDatePickerVisible] = useState(false);
+    const [isWarrantyEndDatePickerVisible, setWarrantyEndDatePickerVisible] = useState(false);
+    const [warrantyEndDateOverride, setWarrantyEndDateOverride] = useState(
+        initialWarrantyEndDate,
+    );
     const existingDocuments = [
         ...(Array.isArray(item.attachments) ? item.attachments : []),
         ...(Array.isArray(item.documents) ? item.documents : []),
@@ -165,25 +205,69 @@ export default function EditScreen({ route, navigation }) {
         : existingDocuments;
     const parsedPurchaseDate = purchaseDate;
     const parsedWarrantyMonths = Number(warrantyMonths);
-    const warrantyEndDate = parsedPurchaseDate
+    const calculatedWarrantyEndDate = parsedPurchaseDate
         && Number.isSafeInteger(parsedWarrantyMonths)
         && parsedWarrantyMonths > 0
         ? addMonths(parsedPurchaseDate, parsedWarrantyMonths)
         : null;
+    const warrantyEndDate = warrantyEndDateOverride || calculatedWarrantyEndDate;
+
+    useEffect(() => {
+        setPurchaseDate(parseDate(item.purchaseDate));
+        setWarrantyMonths(getWarrantyMonths(item));
+        setWarrantyEndDateOverride(parseDate(item.warrantyEndDate));
+    }, [
+        item.docId,
+        item.purchaseDate,
+        item.warranty,
+        item.warrantyEndDate,
+        item.warrantyMonths,
+    ]);
+
+    function goToInventory() {
+        navigation.reset({
+            index: 0,
+            routes: [{ name: 'InventorList' }],
+        });
+    }
+
+    useEffect(() => {
+        const subscription = BackHandler.addEventListener(
+            'hardwareBackPress',
+            () => {
+                goToInventory();
+                return true;
+            },
+        );
+
+        return () => subscription.remove();
+    }, [navigation]);
 
     function handleWarrantyMonthsChange(value) {
         setWarrantyMonths(value.replace(/\D/g, ''));
+        setWarrantyEndDateOverride(null);
         clearFieldError('warrantyMonths');
     }
 
     function handlePurchaseDateChange(_, selectedDate) {
         if (selectedDate) {
             setPurchaseDate(selectedDate);
+            setWarrantyEndDateOverride(null);
             clearFieldError('purchaseDate');
         }
 
         if (Platform.OS === 'android') {
             setPurchaseDatePickerVisible(false);
+        }
+    }
+
+    function handleWarrantyEndDateChange(_, selectedDate) {
+        if (selectedDate) {
+            setWarrantyEndDateOverride(selectedDate);
+        }
+
+        if (Platform.OS === 'android') {
+            setWarrantyEndDatePickerVisible(false);
         }
     }
 
@@ -338,7 +422,7 @@ export default function EditScreen({ route, navigation }) {
                 }
             }
 
-            navigation.navigate('Details', {
+            navigation.replace('Details', {
                 item: {
                     ...item,
                     ...updatedItem,
@@ -378,7 +462,7 @@ export default function EditScreen({ route, navigation }) {
             <Pressable
                 accessibilityLabel="Назад"
                 accessibilityRole="button"
-                onPress={() => navigation.goBack()}
+                onPress={goToInventory}
                 style={({ pressed }) => [
                     styles.backButton,
                     pressed && styles.backButtonPressed,
@@ -484,7 +568,12 @@ export default function EditScreen({ route, navigation }) {
                         value={warrantyMonths}
                     />
                     <Text style={styles.label}>Крайна дата на гаранцията</Text>
-                    <View style={styles.dateInput}>
+                    <Pressable
+                        accessibilityLabel="Крайна дата на гаранцията"
+                        accessibilityRole="button"
+                        onPress={() => setWarrantyEndDatePickerVisible(true)}
+                        style={styles.dateInput}
+                    >
                         <Text
                             style={
                                 warrantyEndDate
@@ -496,7 +585,29 @@ export default function EditScreen({ route, navigation }) {
                                 ? formatDate(warrantyEndDate)
                                 : 'Въведи дата и период'}
                         </Text>
-                    </View>
+                        <Text style={styles.dateIcon}>▦</Text>
+                    </Pressable>
+                    {isWarrantyEndDatePickerVisible && (
+                        <View style={styles.datePickerContainer}>
+                            <DateTimePicker
+                                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                                minimumDate={purchaseDate || undefined}
+                                mode="date"
+                                onDismiss={() => setWarrantyEndDatePickerVisible(false)}
+                                onValueChange={handleWarrantyEndDateChange}
+                                value={warrantyEndDate || purchaseDate || new Date()}
+                            />
+                            {Platform.OS === 'ios' && (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => setWarrantyEndDatePickerVisible(false)}
+                                    style={styles.dateDoneButton}
+                                >
+                                    <Text style={styles.dateDoneText}>Готово</Text>
+                                </Pressable>
+                            )}
+                        </View>
+                    )}
                     <EditField
                         error={fieldErrors.store}
                         label="Магазин"
@@ -590,7 +701,7 @@ export default function EditScreen({ route, navigation }) {
                     <Pressable
                         accessibilityRole="button"
                         disabled={isSaving || isPickingDocuments}
-                        onPress={() => navigation.goBack()}
+                        onPress={goToInventory}
                         style={styles.secondaryButton}
                     >
                         <Text style={styles.secondaryButtonText}>Отказ</Text>
