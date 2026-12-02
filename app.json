@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "com.anonymous.Keeply"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -24,8 +25,12 @@
     "plugins": [
       "expo-status-bar",
       "@react-native-community/datetimepicker",
-      "@react-native-vector-icons/entypo",
-      "expo-font"
-    ]
+      "@react-native-vector-icons/entypo"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "900e2e1b-46aa-4e34-b341-d9c15952db47"
+      }
+    }
   }
 }
