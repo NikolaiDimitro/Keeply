@@ -2,13 +2,11 @@ import { Image, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { appHeaderStyles as styles } from '../styles/components';
 
-export default function AppHeaderComponent({
-    compact = false,
-}) {
+export default function AppHeaderComponent() {
     return (
         <>
             <StatusBar style="light" />
-            <View style={[styles.headerContainer, compact && styles.compactHeader]}>
+            <View style={styles.headerContainer}>
                 <View style={styles.brandRow}>
                     <View style={styles.brandInfo}>
                         <View style={styles.brandMark}>
@@ -25,11 +23,9 @@ export default function AppHeaderComponent({
                         </View>
                     </View>
                 </View>
-                {!compact && (
-                    <Text style={styles.tagline}>
-                        Запази важното. Не губи ценното.
-                    </Text>
-                )}
+                <Text style={styles.tagline}>
+                    Запази важното. Не губи ценното.
+                </Text>
             </View>
         </>
     );

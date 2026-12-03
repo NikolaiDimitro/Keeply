@@ -4,7 +4,7 @@ import { auth } from "../config/firebase";
 
 export let AuthenticatedContext = createContext(null);
 
-function AuthenticatedProvider({ children, currentUser }) {
+function AuthenticatedProvider({ children }) {
 
     let [user, setUser] = useState(null);
     let [loading, setLoading] = useState(true);

@@ -73,7 +73,7 @@ Selecting an item from the Inventory list or Home dashboard opens its Details sc
 
 **Backend type:** Real backend — Firebase.
 
-Firebase Authentication manages user accounts. Cloud Firestore stores inventory records in `users/{uid}/items`, and Firebase Storage stores uploaded attachments under the signed-in user's item path. The app uses live Firebase data; the legacy sample data in `temporaryData/` is not imported by the app.
+Firebase Authentication manages user accounts. Cloud Firestore stores inventory records in `users/{uid}/items`, and Firebase Storage stores uploaded attachments under the signed-in user's item path.
 
 ### 7. Data Operations (CRUD)
 
@@ -184,8 +184,7 @@ providers/        Firebase authentication state provider
 screens/          Authentication, home, inventory, item, and profile screens
 services/         Firebase authentication and item operations
 styles/           Shared component styles
-temporaryData/    Legacy sample data; not imported by the app
 utils/            Attachment validation and shared helpers
 ```
 
-The app reads and writes live data through Firebase; the legacy sample data in `temporaryData/` is not used by the app.
+The app reads and writes live data through Firebase.

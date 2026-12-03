@@ -1,7 +1,7 @@
 import { ScrollView, Text, View, Image,Pressable } from 'react-native';
 import { guestHomeStyles as styles } from '../styles/components';
 
-export default function GuestHome(navigation) {
+export default function GuestHome() {
     return (
         <ScrollView
             contentContainerStyle={styles.content}

@@ -16,10 +16,6 @@ export const appHeaderStyles = StyleSheet.create({
         shadowRadius: 14,
         elevation: 6,
     },
-    compactHeader: {
-        marginBottom: 8,
-        padding: 12,
-    },
     brandRow: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -44,11 +40,6 @@ export const appHeaderStyles = StyleSheet.create({
         justifyContent: 'center',
         marginRight: 10,
     },
-    brandInitial: {
-        color: '#172B4D',
-        fontSize: 25,
-        fontWeight: 'bold',
-    },
     eyebrow: {
         color: '#B9F2D0',
         fontSize: 10,
@@ -71,15 +62,6 @@ export const appHeaderStyles = StyleSheet.create({
         marginTop: 8,
         textAlign: 'center',
     },
-});
-
-export const appStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
 });
 
 export const createStyles = StyleSheet.create({
@@ -314,40 +296,6 @@ export const createStyles = StyleSheet.create({
         color: '#172B4D',
         fontSize: 16,
         fontWeight: '700',
-    },
-});
-
-export const footerStyles = StyleSheet.create({
-    container: {
-        backgroundColor: '#FFFFFF',
-        borderTopColor: '#E2E8F0',
-        borderTopWidth: 1,
-    },
-    tabs: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        paddingTop: 8,
-    },
-    tab: {
-        alignItems: 'center',
-        flex: 1,
-        minHeight: 52,
-        justifyContent: 'center',
-    },
-    icon: {
-        color: '#8290A5',
-        fontSize: 21,
-        fontWeight: '700',
-        lineHeight: 25,
-    },
-    label: {
-        color: '#8290A5',
-        fontSize: 11,
-        fontWeight: '600',
-        marginTop: 2,
-    },
-    activeText: {
-        color: '#258458',
     },
 });
 
