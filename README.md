@@ -183,8 +183,9 @@ navigation/       Authentication, tab, and stack navigators
 providers/        Firebase authentication state provider
 screens/          Authentication, home, inventory, item, and profile screens
 services/         Firebase authentication and item operations
-styles/           Shared component styles
 utils/            Attachment validation and shared helpers
+hooks/            Custom hooks for screen state and business logic
+styles/           Feature-specific React Native style modules
 ```
 
 The app reads and writes live data through Firebase.

@@ -1,5 +1,5 @@
 import { Modal, Pressable, Text, View } from 'react-native';
-import { confirmationDialogStyles as styles } from '../styles/components';
+import { confirmationDialogStyles as styles } from '../styles/confirmationDialog';
 
 export default function ConfirmationDialog({
     visible,

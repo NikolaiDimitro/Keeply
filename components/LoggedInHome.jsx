@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from 'react';
+import { useLoggedInHome } from '../hooks/useLoggedInHome';
 import {
     ActivityIndicator,
     Pressable,
@@ -7,93 +7,11 @@ import {
     Text,
     View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AuthenticatedContext } from '../providers/authProveders';
-import { loggedInHomeStyles as styles } from '../styles/components';
-import { getAllItems } from '../services/itemRequester';
-
-const categoryColors = ['#E9FAF0', '#FFF1E8', '#EEF2FF', '#FFF7D6', '#FCE7F3'];
-
-function getCreatedAtTime(item) {
-    if (item.createdAt?.toMillis) {
-        return item.createdAt.toMillis();
-    }
-
-    const date = item.createdAt?.seconds
-        ? new Date(item.createdAt.seconds * 1000)
-        : new Date(item.createdAt);
-
-    return Number.isNaN(date.getTime()) ? 0 : date.getTime();
-}
-
-function getCategoryColor(index) {
-    const safeIndex = index >= 0 ? index : 0;
-    return categoryColors[safeIndex % categoryColors.length];
-}
-
+import { loggedInHomeStyles as styles } from '../styles/loggedInHome';
 export default function LoggedInHome() {
-
     const insets = useSafeAreaInsets();
-    const navigation = useNavigation();
-    const { user, refreshUser } = useContext(AuthenticatedContext);
-    const [items, setItems] = useState([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isRefreshing, setIsRefreshing] = useState(false);
-    const [loadError, setLoadError] = useState('');
-
-    const loadItems = useCallback(async (refreshing = false) => {
-        if (refreshing) {
-            setIsRefreshing(true);
-        } else {
-            setIsLoading(true);
-        }
-        setLoadError('');
-
-        try {
-            await refreshUser();
-            setItems(await getAllItems());
-        } catch (error) {
-            setLoadError(error?.message || 'Вещите не можаха да бъдат заредени.');
-        } finally {
-            setIsLoading(false);
-            setIsRefreshing(false);
-        }
-    }, [refreshUser]);
-
-    useFocusEffect(
-        useCallback(() => {
-            loadItems();
-        }, [loadItems]),
-    );
-
-    const userLabel = user?.displayName?.trim() || user?.email?.trim() || '?';
-    const avatarInitial = userLabel.charAt(0).toLocaleUpperCase('bg-BG');
-
-    const recentItems = [...items]
-        .sort((first, second) => getCreatedAtTime(second) - getCreatedAtTime(first))
-        .slice(0, 3);
-    const categories = Array.from(
-        items.reduce((categoryMap, item) => {
-
-            if (!item.category) {
-
-                return categoryMap;
-                
-            }
-
-            const category = categoryMap.get(item.category) || {
-                name: item.category,
-                count: 0,
-                color: getCategoryColor(categoryMap.size),
-                mark: item.category.charAt(0).toLocaleUpperCase('bg-BG'),
-            };
-            category.count += 1;
-            categoryMap.set(item.category, category);
-
-            return categoryMap;
-        }, new Map()).values(),
-    );
+    const home = useLoggedInHome();
 
     return (
         <ScrollView
@@ -105,8 +23,8 @@ export default function LoggedInHome() {
             showsVerticalScrollIndicator={false}
             refreshControl={
                 <RefreshControl
-                    onRefresh={() => loadItems(true)}
-                    refreshing={isRefreshing}
+                    onRefresh={() => home.loadItems(true)}
+                    refreshing={home.isRefreshing}
                     tintColor="#258458"
                 />
             }
@@ -122,17 +40,10 @@ export default function LoggedInHome() {
                 <Pressable
                     accessibilityLabel="Профил"
                     accessibilityRole="button"
-                    onPress={() => {
-                        const tabNavigation = navigation.getParent();
-                        if (tabNavigation) {
-                            tabNavigation.navigate('Profil');
-                        } else {
-                            navigation.navigate('Profil');
-                        }
-                    }}
+                    onPress={home.openProfile}
                     style={styles.avatar}
                 >
-                    <Text style={styles.avatarText}>{avatarInitial}</Text>
+                    <Text style={styles.avatarText}>{home.avatarInitial}</Text>
                 </Pressable>
             </View>
 
@@ -141,14 +52,12 @@ export default function LoggedInHome() {
                     <View>
                         <Text style={styles.summaryLabel}>Общо вещи</Text>
                         <Text style={styles.summaryCount}>
-                            {items.length}
+                            {home.items.length}
                         </Text>
                     </View>
                     <Pressable
                         accessibilityRole="button"
-                        onPress={() => navigation.navigate('Inventory', {
-                            screen: 'InventorList',
-                        })}
+                        onPress={home.openInventory}
                         style={styles.summaryBadge}
                     >
                         <Text style={styles.summaryBadgeText}>Моят инвентар</Text>
@@ -156,37 +65,37 @@ export default function LoggedInHome() {
                 </View>
                 <View style={styles.summaryDivider} />
                 <Text style={styles.summaryFootnote}>
-                    {categories.length
-                        ? `Разпределени в ${categories.length} категории`
+                    {home.categories.length
+                        ? `Разпределени в ${home.categories.length} категории`
                         : 'Все още нямаш добавени вещи'}
                 </Text>
             </View>
 
-            {isLoading ? (
+            {home.isLoading ? (
                 <View style={styles.emptyState}>
                     <ActivityIndicator color="#258458" />
                 </View>
             ) : null}
 
-            {loadError ? (
+            {home.loadError ? (
                 <View style={styles.emptyState}>
-                    <Text style={styles.emptyStateText}>{loadError}</Text>
+                    <Text style={styles.emptyStateText}>{home.loadError}</Text>
                 </View>
             ) : null}
 
             <View style={styles.sectionHeading}>
                 <Text style={styles.sectionTitle}>Категории</Text>
-                <Text style={styles.sectionHint}>{categories.length} общо</Text>
+                <Text style={styles.sectionHint}>{home.categories.length} общо</Text>
             </View>
 
-            {categories.length > 0 ? (
+            {home.categories.length > 0 ? (
                 <ScrollView
                     horizontal
                     keyboardShouldPersistTaps="handled"
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.categoryList}
                 >
-                    {categories.map((category) => (
+                    {home.categories.map((category) => (
                         <View key={category.name} style={styles.categoryCard}>
                             <View
                                 style={[
@@ -220,24 +129,22 @@ export default function LoggedInHome() {
                 <Pressable
                     accessibilityRole="button"
                     hitSlop={8}
-                    onPress={() => navigation.navigate('Inventory', {
-                        screen: 'InventorList',
-                    })}
+                    onPress={home.openInventory}
                 >
                     <Text style={styles.sectionHint}>Виж всички</Text>
                 </Pressable>
             </View>
 
-            {recentItems.length > 0 ? (
+            {home.recentItems.length > 0 ? (
                 <View style={styles.itemsList}>
-                    {recentItems.map((item, index) => (
+                    {home.recentItems.map((item, index) => (
                         <Pressable
                             accessibilityRole="button"
                             key={item.docId || `${item.name}-${index}`}
-                            onPress={() => navigation.navigate('Details', { item })}
+                            onPress={() => home.navigation.navigate('Details', { item })}
                             style={[
                                 styles.itemRow,
-                                index === recentItems.length - 1 &&
+                                index === home.recentItems.length - 1 &&
                                 styles.lastItemRow,
                             ]}
                         >
@@ -245,11 +152,10 @@ export default function LoggedInHome() {
                                 style={[
                                     styles.itemMark,
                                     {
-                                        backgroundColor: getCategoryColor(
-                                            categories.findIndex(
+                                        backgroundColor:
+                                            home.categories.find(
                                                 (category) => category.name === item.category,
-                                            ),
-                                        ),
+                                            )?.color || '#EEF2FF',
                                     },
                                 ]}
                             >
@@ -279,7 +185,7 @@ export default function LoggedInHome() {
             <Pressable
                 accessibilityRole="button"
                 style={styles.addButton}
-                onPress={() => navigation.navigate('Inventory', {
+                onPress={() => home.navigation.navigate('Inventory', {
                     screen: 'Create',
                 })}
             >

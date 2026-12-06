@@ -1,4 +1,3 @@
-import { useContext, useState } from 'react';
 import {
     KeyboardAvoidingView,
     Platform,
@@ -8,197 +7,11 @@ import {
     TextInput,
     View,
 } from 'react-native';
-import { profileStyles as styles } from '../../styles/components';
-import { AuthenticatedContext } from '../../providers/authProveders';
-import requestApi from '../../services/authRequester';
-
-const passwordChangeErrorMessages = {
-    'auth/invalid-credential': 'Текущата парола е невалидна.',
-    'auth/wrong-password': 'Текущата парола е невалидна.',
-    'auth/requires-recent-login': 'Излезте от профила и влезте отново, преди да смените паролата.',
-    'auth/weak-password': 'Новата парола трябва да бъде поне 6 символа.',
-    'auth/network-request-failed': 'Проблем с интернет връзката. Опитайте отново.',
-};
-
-function getPasswordChangeErrorMessage(error) {
-    const code = error && typeof error === 'object' ? error.code : undefined;
-    return passwordChangeErrorMessages[code] ?? 'Паролата не можа да бъде сменена. Опитайте отново.';
-}
+import { useProfile } from '../../hooks/useProfile';
+import { profileStyles as styles } from '../../styles/profile';
 
 export default function ProfileScreen() {
-
-    const [isSigningOut, setIsSigningOut] = useState(false);
-    const [signOutError, setSignOutError] = useState('');
-    const [isChangeName, setChangeName] = useState(false);
-    const [editedName, setEditedName] = useState('');
-    const [updatedDisplayName, setUpdatedDisplayName] = useState(null);
-    const [isSavingName, setIsSavingName] = useState(false);
-    const [nameError, setNameError] = useState('');
-    const [nameSuccessMessage, setNameSuccessMessage] = useState('');
-
-    const [isChangingPassword, setIsChangingPassword] = useState(false);
-    const [isOldPassword, setOldPasswor] = useState('');
-    const [isOldConfirmedPassword, setOldConfirmedPasswor] = useState('');
-    const [isNewPassword, setNewPasswor] = useState('');
-    const [isNewConfirmedPassword, setNewConfirmedPasswor] = useState('');
-    const [passwordError, setPasswordError] = useState('');
-    const [passwordSuccessMessage, setPasswordSuccessMessage] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    const { user, refreshUser } = useContext(AuthenticatedContext);
-
-    const displayName = updatedDisplayName ?? user?.displayName ?? 'Unknown';
-    const email = user?.email || 'Unknown';
-
-    async function handleSignOut() {
-
-        setSignOutError('');
-        setIsSigningOut(true);
-
-        try {
-
-            await requestApi.logout();
-
-        } catch {
-
-            setSignOutError('Неуспешен изход от профила. Опитайте отново.');
-            setIsSigningOut(false);
-
-        }
-    }
-
-    function changeName() {
-        setEditedName(user?.displayName ?? '');
-        setNameError('');
-        setNameSuccessMessage('');
-        setChangeName(true);
-    }
-
-    function cancelNameChange() {
-        setEditedName('');
-        setNameError('');
-        setChangeName(false);
-    }
-
-    async function isChangingNameHandler() {
-        const nextName = editedName.trim();
-
-        if (!nextName) {
-            setNameError('Името е задължително.');
-            setTimeout(() => setNameError(''), 3000);
-            return;
-        }
-
-        if (nextName.length < 6) {
-
-            setNameError('Името трябва да бъде дълго поне 6 символа.');
-            setTimeout(() => setNameError(''), 3000);
-            return;
-
-        }
-
-        setNameError('');
-        setIsSavingName(true);
-
-        try {
-            await requestApi.changingName(nextName);
-            setUpdatedDisplayName(nextName);
-            await refreshUser();
-            setChangeName(false);
-            setNameSuccessMessage('Името беше променено успешно.');
-            setTimeout(() => setNameSuccessMessage(''), 3000);
-        } catch {
-            setNameError('Името не можа да бъде променено. Опитайте отново.');
-            setTimeout(() => setNameError(''), 3000);
-        } finally {
-            setIsSavingName(false);
-        }
-    }
-
-    function clearPasswordFields() {
-        setOldPasswor('');
-        setOldConfirmedPasswor('');
-        setNewPasswor('');
-        setNewConfirmedPasswor('');
-    }
-
-    function startPasswordChange() {
-        setPasswordError('');
-        setPasswordSuccessMessage('');
-        clearPasswordFields();
-        setIsChangingPassword(true);
-    }
-
-    function cancelPasswordChange() {
-        setPasswordError('');
-        clearPasswordFields();
-        setIsChangingPassword(false);
-    }
-
-    async function onSubmitChangePasswordHandler() {
-        setPasswordError('');
-        setPasswordSuccessMessage('');
-
-        if (!isOldPassword) {
-            setPasswordError('Въведи текущата парола.');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-        }
-
-        if (isOldPassword !== isOldConfirmedPassword) {
-            setPasswordError('Въведените текущи пароли не съвпадат.');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-        }
-
-        if (isNewPassword.length < 6) {
-            setPasswordError('Новата парола трябва да бъде поне 6 символа.');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-        }
-
-        if (isNewPassword !== isNewConfirmedPassword) {
-            setPasswordError('Новите пароли не съвпадат.');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-        }
-
-        if (isOldPassword === isNewPassword) {
-
-            setPasswordError('Старата и новата парола трябва да бъдат различни!');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-
-        }
-
-
-        if (!user) {
-            setPasswordError('Няма влязъл потребител.');
-            setTimeout(() => setPasswordError(''), 3000);
-            return;
-        }
-
-        setIsSubmitting(true);
-
-        try {
-            await requestApi.changingPassword({
-                user,
-                currentPassword: isOldPassword,
-                password: isNewPassword,
-            });
-
-            clearPasswordFields();
-            setIsChangingPassword(false);
-            setPasswordSuccessMessage('Паролата беше сменена успешно.');
-            setTimeout(() => setPasswordSuccessMessage(''), 3000);
-        } catch (error) {
-            setPasswordError(getPasswordChangeErrorMessage(error));
-            setTimeout(() => setPasswordError(''), 3000);
-        } finally {
-            setIsSubmitting(false);
-        }
-    }
-
+    const profile = useProfile();
 
     return (
         <KeyboardAvoidingView
@@ -221,86 +34,88 @@ export default function ProfileScreen() {
                 <View style={styles.profileCard}>
                     <View style={styles.avatar}>
                         <Text style={styles.avatarText}>
-                            {displayName.charAt(0).toLocaleUpperCase('bg-BG')}
+                            {profile.displayName.charAt(0).toLocaleUpperCase('bg-BG')}
                         </Text>
                     </View>
-                    <Text style={styles.title}>{displayName}</Text>
-                    <Text style={styles.email}>{email}</Text>
+                    <Text style={styles.title}>{profile.displayName}</Text>
+                    <Text style={styles.email}>{profile.email}</Text>
                 </View>
 
                 <View style={styles.section}>
-                    {isChangeName ?
-
+                    {profile.isChangeName ? (
                         <View style={styles.sectionCopy}>
                             <Text style={styles.sectionTitle}>Име</Text>
                             <TextInput
                                 accessibilityLabel="Ново име"
                                 autoCapitalize="words"
-                                onChangeText={setEditedName}
+                                onChangeText={profile.setEditedName}
                                 placeholder="Име"
                                 style={styles.sectionValue}
-                                value={editedName}
+                                value={profile.editedName}
                             />
                         </View>
-
-                        :
-
+                    ) : (
                         <View style={styles.sectionCopy}>
                             <Text style={styles.sectionTitle}>Име</Text>
-                            <Text style={styles.sectionValue}>{displayName}</Text>
+                            <Text style={styles.sectionValue}>{profile.displayName}</Text>
                         </View>
+                    )}
 
-                    }
-                    {isChangeName ?
+                    {profile.isChangeName ? (
                         <>
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityState={{ disabled: isSavingName }}
-                                disabled={isSavingName}
+                                accessibilityState={{ disabled: profile.isSavingName }}
+                                disabled={profile.isSavingName}
+                                onPress={profile.isChangingNameHandler}
                                 style={styles.secondaryButton}
-                                onPress={isChangingNameHandler}
                             >
                                 <Text style={styles.secondaryButtonText}>
-                                    {isSavingName ? 'Запазване...' : 'Запази'}
+                                    {profile.isSavingName ? 'Запазване...' : 'Запази'}
                                 </Text>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityState={{ disabled: isSavingName }}
-                                disabled={isSavingName}
-                                onPress={cancelNameChange}
+                                accessibilityState={{ disabled: profile.isSavingName }}
+                                disabled={profile.isSavingName}
+                                onPress={profile.cancelNameChange}
                                 style={styles.secondaryButton}
                             >
                                 <Text style={styles.secondaryButtonText}>Отказ</Text>
                             </Pressable>
                         </>
-                        :
-                        <Pressable style={styles.secondaryButton} onPress={changeName}>
+                    ) : (
+                        <Pressable
+                            style={styles.secondaryButton}
+                            onPress={profile.changeName}
+                        >
                             <Text style={styles.secondaryButtonText}>Промени</Text>
                         </Pressable>
-                    }
+                    )}
                 </View>
-                {nameError ? (
-                    <Text style={styles.profileError}>{nameError}</Text>
+
+                {profile.nameError ? (
+                    <Text style={styles.profileError}>{profile.nameError}</Text>
                 ) : null}
-                {nameSuccessMessage ? (
+                {profile.nameSuccessMessage ? (
                     <Text style={styles.passwordSuccessMessage}>
-                        {nameSuccessMessage}
+                        {profile.nameSuccessMessage}
                     </Text>
                 ) : null}
 
-                {isChangingPassword ? (
+                {profile.isChangingPassword ? (
                     <View style={[styles.section, styles.passwordSection]}>
                         <View style={styles.passwordForm}>
                             <Text style={styles.sectionTitle}>Смяна на парола</Text>
+
                             <View style={styles.passwordField}>
                                 <Text style={styles.passwordLabel}>Стара парола</Text>
                                 <TextInput
                                     accessibilityLabel="Стара парола"
                                     secureTextEntry
-                                    onChangeText={setOldPasswor}
+                                    onChangeText={profile.setOldPassword}
                                     style={styles.passwordInput}
-                                    value={isOldPassword}
+                                    value={profile.isOldPassword}
                                 />
                             </View>
                             <View style={styles.passwordField}>
@@ -308,9 +123,9 @@ export default function ProfileScreen() {
                                 <TextInput
                                     accessibilityLabel="Повтори старата парола"
                                     secureTextEntry
-                                    onChangeText={setOldConfirmedPasswor}
+                                    onChangeText={profile.setOldConfirmedPassword}
                                     style={styles.passwordInput}
-                                    value={isOldConfirmedPassword}
+                                    value={profile.isOldConfirmedPassword}
                                 />
                             </View>
                             <View style={styles.passwordField}>
@@ -318,118 +133,107 @@ export default function ProfileScreen() {
                                 <TextInput
                                     accessibilityLabel="Нова парола"
                                     secureTextEntry
-                                    onChangeText={setNewPasswor}
+                                    onChangeText={profile.setNewPassword}
                                     style={styles.passwordInput}
-                                    value={isNewPassword}
+                                    value={profile.isNewPassword}
                                 />
                             </View>
                             <View style={styles.passwordField}>
                                 <Text style={styles.passwordLabel}>Повтори новата парола</Text>
                                 <TextInput
                                     accessibilityLabel="Повтори новата парола"
-                                    onChangeText={setNewConfirmedPasswor}
+                                    onChangeText={profile.setNewConfirmedPassword}
                                     secureTextEntry
                                     style={styles.passwordInput}
-                                    value={isNewConfirmedPassword}
+                                    value={profile.isNewConfirmedPassword}
                                 />
                             </View>
-                            {passwordError ? (
-                                <Text style={styles.profileError}>{passwordError}</Text>
+
+                            {profile.passwordError ? (
+                                <Text style={styles.profileError}>{profile.passwordError}</Text>
                             ) : null}
+
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityState={{ disabled: isSubmitting }}
-                                disabled={isSubmitting}
+                                accessibilityState={{ disabled: profile.isSubmitting }}
+                                disabled={profile.isSubmitting}
                                 style={styles.passwordConfirmButton}
-                                onPress={onSubmitChangePasswordHandler}
+                                onPress={profile.onSubmitChangePasswordHandler}
                             >
-                                <Text
-                                    style={styles.passwordConfirmButtonText}>
-                                    {isSubmitting ? 'Запазване...' : 'Потвърди'}
+                                <Text style={styles.passwordConfirmButtonText}>
+                                    {profile.isSubmitting ? 'Запазване...' : 'Потвърди'}
                                 </Text>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityState={{ disabled: isSubmitting }}
-                                disabled={isSubmitting}
-                                onPress={cancelPasswordChange}
+                                accessibilityState={{ disabled: profile.isSubmitting }}
+                                disabled={profile.isSubmitting}
+                                onPress={profile.cancelPasswordChange}
                                 style={styles.passwordConfirmButton}
                             >
                                 <Text style={styles.passwordConfirmButtonText}>Отказ</Text>
                             </Pressable>
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityState={{ disabled: isSigningOut }}
-                                disabled={isSigningOut}
-                                onPress={handleSignOut}
+                                accessibilityState={{ disabled: profile.isSigningOut }}
+                                disabled={profile.isSigningOut}
+                                onPress={profile.handleSignOut}
                                 style={({ pressed }) => [
                                     styles.signOutButton,
                                     pressed && styles.signOutButtonPressed,
                                 ]}
                             >
                                 <Text style={styles.signOutText}>
-                                    {isSigningOut ? 'Излизане...' : 'Излез от профил'}
+                                    {profile.isSigningOut ? 'Излизане...' : 'Излез от профил'}
                                 </Text>
                             </Pressable>
-                            {signOutError ? (
-                                <Text style={{ color: '#B91C1C', textAlign: 'center' }}>
-                                    {signOutError}
-                                </Text>
-                            ) : null}
                         </View>
                     </View>
                 ) : (
                     <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Смени паролата"
-                        onPress={startPasswordChange}
+                        onPress={profile.startPasswordChange}
                         style={styles.section}
                     >
                         <View style={styles.sectionCopy}>
                             <Text style={styles.sectionTitle}>Парола</Text>
                         </View>
-                        <View
-                            style={[
-                                styles.secondaryButton,
-                                styles.passwordToggleButton,
-                            ]}
-                        >
+                        <View style={[styles.secondaryButton, styles.passwordToggleButton]}>
                             <Text style={styles.secondaryButtonText}>Смени паролата</Text>
                         </View>
                     </Pressable>
                 )}
 
-                {passwordSuccessMessage ? (
+                {profile.passwordSuccessMessage ? (
                     <Text style={styles.passwordSuccessMessage}>
-                        {passwordSuccessMessage}
+                        {profile.passwordSuccessMessage}
                     </Text>
                 ) : null}
 
-                {!isChangingPassword ? (
-                    <>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: isSigningOut }}
-                            disabled={isSigningOut}
-                            onPress={handleSignOut}
-                            style={({ pressed }) => [
-                                styles.signOutButton,
-                                pressed && styles.signOutButtonPressed,
-                            ]}
-                        >
-                            <Text style={styles.signOutText}>
-                                {isSigningOut ? 'Излизане...' : 'Излез от профил'}
-                            </Text>
-                        </Pressable>
-                        {signOutError ? (
-                            <Text style={{ color: '#B91C1C', textAlign: 'center' }}>
-                                {signOutError}
-                            </Text>
-                        ) : null}
-                    </>
+                {!profile.isChangingPassword ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: profile.isSigningOut }}
+                        disabled={profile.isSigningOut}
+                        onPress={profile.handleSignOut}
+                        style={({ pressed }) => [
+                            styles.signOutButton,
+                            pressed && styles.signOutButtonPressed,
+                        ]}
+                    >
+                        <Text style={styles.signOutText}>
+                            {profile.isSigningOut ? 'Излизане...' : 'Излез от профил'}
+                        </Text>
+                    </Pressable>
+                ) : null}
+
+                {profile.signOutError ? (
+                    <Text style={{ color: '#B91C1C', textAlign: 'center' }}>
+                        {profile.signOutError}
+                    </Text>
                 ) : null}
             </ScrollView>
         </KeyboardAvoidingView>
     );
 }
-

@@ -1,5 +1,5 @@
-import { ScrollView, Text, View, Image,Pressable } from 'react-native';
-import { guestHomeStyles as styles } from '../styles/components';
+import { Image, ScrollView, Text, View } from 'react-native';
+import { guestHomeStyles as styles } from '../styles/guestHome';
 
 export default function GuestHome() {
     return (

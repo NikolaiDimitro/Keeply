@@ -1,5 +1,5 @@
 import { ActivityIndicator, Text, View } from 'react-native';
-import { loadingSpinnerStyles as styles } from '../styles/components';
+import { loadingSpinnerStyles as styles } from '../styles/loadingSpinner';
 
 export default function LoadingSpinner({
     color = '#287A58',

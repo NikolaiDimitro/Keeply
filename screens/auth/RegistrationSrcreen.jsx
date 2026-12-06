@@ -7,120 +7,11 @@ import {
     View,
     Pressable,
 } from 'react-native';
-import { registrationStyles as styles } from '../../styles/components';
-import { useEffect, useRef, useState } from 'react';
-import requestApi from '../../services/authRequester.js'
-
-const registrationErrorMessages = {
-    'auth/email-already-in-use': 'Този имейл вече е регистриран.',
-    'auth/invalid-email': 'Имейлът не е валиден.',
-    'auth/weak-password': 'Паролата е твърде слаба.',
-    'auth/network-request-failed': 'Проблем с интернет връзката. Опитай отново.',
-}
-
-function getRegistrationErrorMessage(error) {
-
-    let code = error && typeof error === 'object' ? error.code : undefined;
-
-    return registrationErrorMessages[code] ?? 'Регистрацията не беше успешна. Моля, опитайте отново.';
-}
+import { registrationStyles as styles } from '../../styles/registration';
+import { useRegistration } from '../../hooks/useRegistration';
 
 export default function RegistrationScreen() {
-
-    const [displayName, setDisplayName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [confirmedPassword, setConfirmedPassword] = useState('');
-    const [validationMessage, setValidationMessage] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const scrollViewRef = useRef(null);
-    const validationTimerRef = useRef(null);
-
-    function showRegistrationError(message) {
-
-        if (validationTimerRef.current) {
-            clearTimeout(validationTimerRef.current);
-        }
-
-        setValidationMessage(message);
-        validationTimerRef.current = setTimeout(() => {
-            setValidationMessage('');
-            validationTimerRef.current = null;
-        }, 5000);
-
-    }
-
-    useEffect(() => {
-        return () => {
-            if (validationTimerRef.current) {
-                clearTimeout(validationTimerRef.current);
-            }
-        };
-    }, []);
-
-    async function submitRegistration() {
-
-        let name = displayName.trim();
-        let normalizedEmail = email.trim();
-
-        if (!name) {
-
-            showRegistrationError('Името е задължително');
-            return;
-
-        }
-
-        if (name.length < 6) {
-
-            showRegistrationError('Името трябва да съдържа поне 6 символа');
-            return;
-
-        }
-
-        if (!normalizedEmail) {
-
-            showRegistrationError('Имейлът е задължителен');
-            return;
-
-        }
-
-        if (password !== confirmedPassword) {
-
-            showRegistrationError('Паролите не съвпадат.');
-            return;
-
-        }
-
-        if (password.length < 6) {
-
-            showRegistrationError('Паролата трябва да бъде поне 6 символа');
-            return;
-
-        }
-
-        setValidationMessage('');
-        setIsSubmitting(true);
-
-        try {
-
-            await requestApi.registration({
-
-                displayName: displayName.trim(),
-                email: normalizedEmail,
-                password,
-
-            });
-
-        } catch (error) {
-
-            showRegistrationError(getRegistrationErrorMessage(error));
-
-        } finally {
-
-            setIsSubmitting(false);
-
-        }
-    }
+    const registration = useRegistration();
 
     return (
         <KeyboardAvoidingView
@@ -128,7 +19,7 @@ export default function RegistrationScreen() {
             style={styles.keyboardAvoidingView}
         >
             <ScrollView
-                ref={scrollViewRef}
+                ref={registration.scrollViewRef}
                 automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
                 contentContainerStyle={styles.scrollContent}
                 keyboardDismissMode="interactive"
@@ -152,8 +43,8 @@ export default function RegistrationScreen() {
                         returnKeyType="next"
                         style={styles.input}
                         textContentType="name"
-                        value={displayName}
-                        onChangeText={setDisplayName}
+                        value={registration.displayName}
+                        onChangeText={registration.setDisplayName}
                     />
 
                     <Text style={styles.label}>Имейл</Text>
@@ -168,8 +59,8 @@ export default function RegistrationScreen() {
                         returnKeyType="next"
                         style={styles.input}
                         textContentType="emailAddress"
-                        value={email}
-                        onChangeText={setEmail}
+                        value={registration.email}
+                        onChangeText={registration.setEmail}
                     />
 
                     <Text style={styles.label}>Парола</Text>
@@ -182,8 +73,8 @@ export default function RegistrationScreen() {
                         secureTextEntry
                         style={styles.input}
                         textContentType="newPassword"
-                        value={password}
-                        onChangeText={setPassword}
+                        value={registration.password}
+                        onChangeText={registration.setPassword}
                     />
 
                     <Text style={styles.label}>Потвърди паролата</Text>
@@ -195,30 +86,30 @@ export default function RegistrationScreen() {
                         returnKeyType="done"
                         onFocus={() => {
                             requestAnimationFrame(() => {
-                                scrollViewRef.current?.scrollToEnd({ animated: true });
+                                registration.scrollViewRef.current?.scrollToEnd({ animated: true });
                             });
                         }}
-                        onSubmitEditing={submitRegistration}
+                        onSubmitEditing={registration.submitRegistration}
                         secureTextEntry
                         style={styles.input}
                         textContentType="newPassword"
-                        value={confirmedPassword}
-                        onChangeText={setConfirmedPassword}
+                        value={registration.confirmedPassword}
+                        onChangeText={registration.setConfirmedPassword}
                     />
 
-                    {validationMessage ? (
-                        <Text style={styles.validationMessage}>{validationMessage}</Text>
+                    {registration.validationMessage ? (
+                        <Text style={styles.validationMessage}>{registration.validationMessage}</Text>
                     ) : null}
 
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityState={{ disabled: isSubmitting }}
-                        disabled={isSubmitting}
-                        onPress={submitRegistration}
-                        style={[styles.button, isSubmitting && styles.buttonDisabled]}
+                        accessibilityState={{ disabled: registration.isSubmitting }}
+                        disabled={registration.isSubmitting}
+                        onPress={registration.submitRegistration}
+                        style={[styles.button, registration.isSubmitting && styles.buttonDisabled]}
                     >
                         <Text style={styles.buttonText}>
-                            {isSubmitting ? 'Регистриране...' : 'Регистрация'}
+                            {registration.isSubmitting ? 'Регистриране...' : 'Регистрация'}
                         </Text>
                     </Pressable>
 

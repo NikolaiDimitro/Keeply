@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { homeStyles as styles } from '../../styles/components.js';
+import { homeStyles as styles } from '../../styles/home';
 
 import GuestHome from '../../components/GuestHome.jsx';
 import LoggedInHome from '../../components/LoggedInHome.jsx';
