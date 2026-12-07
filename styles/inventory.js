@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 export const inventoryStyles = StyleSheet.create({
-    container: { flex: 1, paddingHorizontal: 22, paddingTop: 20 },
+    container: { flex: 1 },
     eyebrow: { color: '#64748B', fontSize: 10, fontWeight: '700', letterSpacing: 1.2, marginBottom: 6 },
     heading: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 18 },
     headingTitleGroup: { alignItems: 'center', flexDirection: 'row', gap: 8 },
@@ -15,7 +15,8 @@ export const inventoryStyles = StyleSheet.create({
     selectedCategoryChip: { backgroundColor: '#E9FAF0', borderColor: '#B9F2D0' },
     categoryText: { color: '#64748B', fontSize: 12, fontWeight: '600' },
     selectedCategoryText: { color: '#258458' },
-    listContent: { paddingTop: 18, paddingBottom: 24 },
+    listContent: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 24 },
+    listHeader: { paddingBottom: 18 },
     emptyListContent: { flexGrow: 1, justifyContent: 'center' },
     emptyState: { alignItems: 'center', backgroundColor: '#FFFFFF', borderColor: '#E2E8F0', borderRadius: 16, borderWidth: 1, padding: 22 },
     emptyTitle: { color: '#172B4D', fontSize: 17, fontWeight: '700', textAlign: 'center' },

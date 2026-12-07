@@ -10,6 +10,16 @@ import {
 import { inventoryStyles as styles } from '../../styles/inventory';
 export default function InventoryScreen({ navigation }) {
     const inventory = useInventory();
+    const loadingState = inventory.isLoading ? (
+        <View style={styles.emptyState}>
+            <ActivityIndicator color="#258458" />
+        </View>
+    ) : inventory.loadError ? (
+        <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>Грешка при зареждането</Text>
+            <Text style={styles.emptyText}>{inventory.loadError}</Text>
+        </View>
+    ) : null;
 
     function renderItem({ item, index }) {
         return (
@@ -38,63 +48,9 @@ export default function InventoryScreen({ navigation }) {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.eyebrow}>МОЯТ ИНВЕНТАР</Text>
-            <View style={styles.heading}>
-                <View style={styles.headingTitleGroup}>
-                    <Text style={styles.title}>Всички вещи</Text>
-                    <Text style={styles.count}>{inventory.items.length}</Text>
-                </View>
-                <Pressable onPress={() => navigation.navigate('Create')}>
-                    <View style={styles.headerAddButton}>
-                        <Text style={styles.headerAddButtonText}>＋ Добави</Text>
-                    </View>
-                </Pressable>
-            </View>
-
-            <TextInput
-                accessibilityLabel="Търси вещ"
-                onChangeText={inventory.setSearch}
-                placeholder="Търси по име, категория или място"
-                placeholderTextColor="#8290A5"
-                style={styles.searchInput}
-                value={inventory.search}
-            />
-
-            {inventory.categories.length > 1 && (
-                <View style={styles.categories}>
-                    {inventory.categories.map((category) => {
-                        const isSelected = inventory.selectedCategory === category;
-
-                        return (
-                            <Pressable
-                                accessibilityRole="button"
-                                accessibilityState={{ selected: isSelected }}
-                                key={category}
-                                onPress={() => inventory.setSelectedCategory(category)}
-                                style={[
-                                    styles.categoryChip,
-                                    isSelected && styles.selectedCategoryChip,
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.categoryText,
-                                        isSelected && styles.selectedCategoryText,
-                                    ]}
-                                >
-                                    {category}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </View>
-            )}
-
             <FlatList
-                contentContainerStyle={[
-                    styles.listContent,
-                    inventory.filteredItems.length === 0 && styles.emptyListContent,
-                ]}
+                alwaysBounceVertical
+                contentContainerStyle={styles.listContent}
                 data={inventory.filteredItems}
                 keyExtractor={(item, index) => item.docId || `${item.name}-${index}`}
                 renderItem={renderItem}
@@ -102,19 +58,63 @@ export default function InventoryScreen({ navigation }) {
                 onRefresh={() => inventory.loadItems(true)}
                 refreshing={Boolean(inventory.isRefreshing)}
                 ListHeaderComponent={
-                    inventory.isLoading ? (
-                        <View style={styles.emptyState}>
-                            <ActivityIndicator color="#258458" />
+                    <View style={styles.listHeader}>
+                        <Text style={styles.eyebrow}>МОЯТ ИНВЕНТАР</Text>
+                        <View style={styles.heading}>
+                            <View style={styles.headingTitleGroup}>
+                                <Text style={styles.title}>Всички вещи</Text>
+                                <Text style={styles.count}>{inventory.items.length}</Text>
+                            </View>
+                            <Pressable onPress={() => navigation.navigate('Create')}>
+                                <View style={styles.headerAddButton}>
+                                    <Text style={styles.headerAddButtonText}>＋ Добави</Text>
+                                </View>
+                            </Pressable>
                         </View>
-                    ) : inventory.loadError ? (
-                        <View style={styles.emptyState}>
-                            <Text style={styles.emptyTitle}>Грешка при зареждането</Text>
-                            <Text style={styles.emptyText}>{inventory.loadError}</Text>
-                        </View>
-                    ) : null
+
+                        <TextInput
+                            accessibilityLabel="Търси вещ"
+                            onChangeText={inventory.setSearch}
+                            placeholder="Търси по име, категория или място"
+                            placeholderTextColor="#8290A5"
+                            style={styles.searchInput}
+                            value={inventory.search}
+                        />
+
+                        {inventory.categories.length > 1 && (
+                            <View style={styles.categories}>
+                                {inventory.categories.map((category) => {
+                                    const isSelected = inventory.selectedCategory === category;
+                                    return (
+                                        <Pressable
+                                            accessibilityRole="button"
+                                            accessibilityState={{ selected: isSelected }}
+                                            key={category}
+                                            onPress={() => inventory.setSelectedCategory(category)}
+                                            style={[
+                                                styles.categoryChip,
+                                                isSelected && styles.selectedCategoryChip,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.categoryText,
+                                                    isSelected && styles.selectedCategoryText,
+                                                ]}
+                                            >
+                                                {category}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+                        )}
+                        {inventory.filteredItems.length > 0 && loadingState}
+                    </View>
                 }
+                ListEmptyComponentStyle={styles.emptyListContent}
                 ListEmptyComponent={
-                    !inventory.isLoading && !inventory.loadError ? (
+                    loadingState || (
                         <View style={styles.emptyState}>
                             <Text style={styles.emptyTitle}>
                                 {inventory.items.length ? 'Няма намерени вещи' : 'Все още нямаш вещи'}
@@ -134,7 +134,7 @@ export default function InventoryScreen({ navigation }) {
                                 </Pressable>
                             )}
                         </View>
-                    ) : null
+                    )
                 }
             />
         </View>
