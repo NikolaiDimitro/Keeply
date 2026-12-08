@@ -4,7 +4,7 @@ Keeply is a mobile inventory app for tracking personal belongings, purchase deta
 
 ## Download the Android APK
 
-**[Download Keeply v1.0.0 (.apk)](https://github.com/NikolaiDimitro/Keeply/releases/download/v1.0.0/keeply-latest.apk)** · [View the release](https://github.com/NikolaiDimitro/Keeply/releases/tag/v1.0.0)
+**[Download Keeply v1.0.0 — Expo build `09e9ed93` (.apk)](https://github.com/NikolaiDimitro/Keeply/releases/download/v1.0.0/application-09e9ed93-74e8-49e7-b0c5-a03ae61cabe2.apk)** · [View the release](https://github.com/NikolaiDimitro/Keeply/releases/tag/v1.0.0)
 
 On Android, allow installation from your browser or file manager if the device asks for permission.
 
