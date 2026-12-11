@@ -35,7 +35,7 @@ export default function GuestHome() {
                         <Text style={styles.benefitMarkText}>✓</Text>
                     </View>
                     <Text style={styles.benefitText}>
-                        Следи гаранционните срокове и прикачените документи
+                        Следи гаранционните срокове и прикачените документи.
                     </Text>
                 </View>
             </View>
