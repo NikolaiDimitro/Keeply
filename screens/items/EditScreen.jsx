@@ -40,7 +40,17 @@ function formatDate(date) {
 }
 
 export default function EditScreen({ route, navigation }) {
-    const edit = useEditItem(route.params.item, navigation);
+    return (
+        <EditForm
+            key={route.params.item.docId}
+            item={route.params.item}
+            navigation={navigation}
+        />
+    );
+}
+
+function EditForm({ item, navigation }) {
+    const edit = useEditItem(item, navigation);
 
     return (
         <View style={styles.screen}>

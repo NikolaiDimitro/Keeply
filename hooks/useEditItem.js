@@ -138,18 +138,6 @@ export function useEditItem(item, navigation) {
         : null;
     const warrantyEndDate = warrantyEndDateOverride || calculatedWarrantyEndDate;
 
-    useEffect(() => {
-        setPurchaseDate(parseDate(item.purchaseDate));
-        setWarrantyMonths(getWarrantyMonths(item));
-        setWarrantyEndDateOverride(parseDate(item.warrantyEndDate));
-    }, [
-        item.docId,
-        item.purchaseDate,
-        item.warranty,
-        item.warrantyEndDate,
-        item.warrantyMonths,
-    ]);
-
     function goToInventory() {
         navigation.getParent()?.navigate('Inventory', {
             screen: 'InventorList',
