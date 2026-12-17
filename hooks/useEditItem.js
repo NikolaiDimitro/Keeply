@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, BackHandler, Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {
@@ -138,11 +138,11 @@ export function useEditItem(item, navigation) {
         : null;
     const warrantyEndDate = warrantyEndDateOverride || calculatedWarrantyEndDate;
 
-    function goToInventory() {
+    const goToInventory = useCallback(() => {
         navigation.getParent()?.navigate('Inventory', {
             screen: 'InventorList',
         });
-    }
+    }, [navigation]);
 
     useEffect(() => {
         const subscription = BackHandler.addEventListener(
@@ -153,7 +153,7 @@ export function useEditItem(item, navigation) {
             },
         );
         return () => subscription.remove();
-    }, [navigation]);
+    }, [goToInventory]);
 
     function handleWarrantyMonthsChange(value) {
         setWarrantyMonths(value.replace(/\D/g, ''));
