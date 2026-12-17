@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, BackHandler, Linking } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -40,11 +40,11 @@ export function useItemDetails(item, navigation) {
         setDeleteDialogVisible(false);
     }
 
-    function goToInventory() {
+    const goToInventory = useCallback(() => {
         navigation.getParent()?.navigate('Inventory', {
             screen: 'InventorList',
         });
-    }
+    }, [navigation]);
 
     useEffect(() => {
         const subscription = BackHandler.addEventListener(
@@ -55,7 +55,7 @@ export function useItemDetails(item, navigation) {
             },
         );
         return () => subscription.remove();
-    }, [navigation]);
+    }, [goToInventory]);
 
     const deleteGesture = Gesture.Pan()
         .activeOffsetX([-8, 8])
